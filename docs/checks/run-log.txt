@@ -50,3 +50,7 @@ $ python scripts/generate_sample.py
    三次均输出 sha256_prefix=c0ebb768e7dd5ba3（companies-100.json）
    与 sha256_prefix=7167439ef0e62ee1（mixed-sample.json）
    说明跨进程重复执行也逐字节一致，不只是同进程内一致
+[2026-12-05 补测] python -m pytest tests/test_staff_login.py -v  -> 6 passed in 0.61s  EXIT=0
+[2026-12-05 补测] python -m pytest                            -> 59 passed in 0.88s  EXIT=0
+[2026-12-05 补测] 负向对照：把 StaffFactory.compose 改成全员招商顾问后跑 test_batch_rotates_roles_for_any_count，
+                  断言按预期变红：N=3 角色集合不符，期望 ['club_manager','leasing_advisor','ops_supervisor'] 实际 ['leasing_advisor']
