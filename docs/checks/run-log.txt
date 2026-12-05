@@ -1,0 +1,52 @@
+# 实测命令与输出（仓库根目录执行，PowerShell / cmd 均可）
+# 环境：Python 3.11.9、Faker 40.69.0、pytest 8.4.2、Windows 11
+
+## 1) 依赖安装
+$ python -m pip install -r requirements.txt
+   Requirement already satisfied: Faker ...
+   Requirement already satisfied: pytest ...
+   成功：两个依赖均已满足（干净环境首次安装会拉取 Faker>=25 / pytest>=7.4）
+
+## 2) 全量测试
+$ python -m pytest
+   ..........................................................               [100%]
+   58 passed in 3.92s
+   EXIT=0
+
+## 3) 逐条 AC 用例（-v，只跑 AC 主用例）
+$ python -m pytest tests/test_determinism.py::test_ac1_two_runs_of_100_companies_are_byte_identical tests/test_uscc.py::test_ac2_all_generated_uscc_pass_check_digit tests/test_naming.py::test_ac3_every_company_name_ends_with_fictional_marker tests/test_naming.py::test_ac3_every_contact_name_starts_with_test_prefix tests/test_staff_login.py::test_ac4_seven_roles_login_once_each -v
+   collected 5 items
+   tests/test_determinism.py .                                              [ 20%]
+   tests/test_uscc.py .                                                     [ 40%]
+   tests/test_naming.py ..                                                  [ 80%]
+   tests/test_staff_login.py .                                              [100%]
+   ============================== 5 passed in 2.97s ==============================
+   EXIT=0
+
+## 4) 逐模块用例数
+$ python -m pytest --collect-only -q
+   tests/test_core.py: 12
+   tests/test_determinism.py: 9
+   tests/test_naming.py: 7
+   tests/test_spaces_pricing.py: 12
+   tests/test_staff_login.py: 5
+   tests/test_uscc.py: 13
+   合计 58
+
+## 5) 样例生成
+$ python scripts/generate_sample.py
+   companies-100.json      records=100  bytes=80759   sha256_prefix=c0ebb768e7dd5ba3
+   mixed-sample.json       records=1    bytes=15722   sha256_prefix=7167439ef0e62ee1
+   staff roles: 招商顾问, 运营主管, 会所负责人, 会员经理, 前台, 财务, 管理员
+   space types: private_office, open_desk, shared_space
+   pricing keys: basic-private_office-t1-monthly, basic-private_office-t1-quarterly, basic-private_office-t1-semiannual, basic-private_office-t1-annual
+   OK
+   EXIT=0
+
+## 6) 确定性复核（三次连续执行，比对 sha256 前缀）
+$ python scripts/generate_sample.py
+$ python scripts/generate_sample.py
+$ python scripts/generate_sample.py
+   三次均输出 sha256_prefix=c0ebb768e7dd5ba3（companies-100.json）
+   与 sha256_prefix=7167439ef0e62ee1（mixed-sample.json）
+   说明跨进程重复执行也逐字节一致，不只是同进程内一致

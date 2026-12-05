@@ -1,0 +1,20 @@
+# AC 证据表（机器可读，UTF-8）
+# 字段：AC | 检查项 | 期望 | 实测 | 证据（仓库相对路径）
+AC1 | 同 seed 连续两次生成 100 家企业 | 输出 JSON diff 为空 | 通过：json.dumps(sort_keys=True) 两次逐字节相同，100 条逐条相等 | tests/test_determinism.py::test_ac1_two_runs_of_100_companies_are_byte_identical
+AC1 | 调用顺序无关 | 先造 3 条后取第 41 条 == 直接取第 41 条 | 通过：两条路径产出的 dict 相等 | tests/test_determinism.py::test_index_is_order_independent
+AC1 | run_id 由 seed 派生 | 同一 seed 恒等、不同 seed 不同 | 通过：run-d1fa7508 稳定复现 | tests/test_determinism.py::test_run_id_is_derived_from_seed
+AC2 | 100 家企业 USCC 校验位 | 100% 通过 GB 32100 校验 | 通过：100/100 通过，且 100 个代码互不相同 | tests/test_uscc.py::test_ac2_all_generated_uscc_pass_check_digit
+AC2 | 按标准定义独立复算校验位 | 与实现一致 | 通过：按权重表手算 (31 - sum % 31) % 31 与生成值一致 | tests/test_uscc.py::test_ac2_check_digit_matches_weighted_sum_definition
+AC2 | 手工样例 | 2 条合法通过、1 条非法被拒 | 通过：91990101991010014W 与 12990401991010022C 合法；前者末位改为 0 后 is_valid_uscc 返回 False | tests/test_uscc.py::test_handmade_valid_samples_pass、::test_handmade_invalid_sample_fails
+AC3 | 企业名后缀 | 100% 以（虚构）结尾 | 通过：100/100 | tests/test_naming.py::test_ac3_every_company_name_ends_with_fictional_marker
+AC3 | 联系人姓名前缀 | 100% 以「测试」开头 | 通过：100/100 | tests/test_naming.py::test_ac3_every_contact_name_starts_with_test_prefix
+AC4 | 7 类员工各 1 个账号 | 7 个账号、role_code 覆盖 7 类 | 通过：招商顾问/运营主管/会所负责人/会员经理/前台/财务/管理员 | tests/test_staff_login.py::test_ac4_seven_roles_login_once_each
+AC4 | 7 个账号全部登录成功 | 登录调用 7 次、每次返回 token | 通过：POST /auth/login 调用 7 次，7 个 token 互不相同 | tests/test_staff_login.py::test_ac4_seven_roles_login_once_each
+AC4 | 登录链路总调用数 | 每个账号 = 建号 1 次 + 登录 1 次 | 通过：14 次调用，路径序列以 /iam/users、/auth/login 交替 | tests/test_staff_login.py::test_staff_records_carry_call_sequence
+通用 | build_* 不碰网络 | 用会抛异常的 ApiClient 跑 build_many，调用数为 0 | 通过：ExplodingClient.calls == 0 | tests/test_core.py::test_build_does_not_touch_api_client
+通用 | count 批量参数 | 0/1/37 条与默认 1 条 | 通过 | tests/test_core.py::test_count_parameter
+通用 | overrides 覆盖 | 批量覆盖生效、单条覆盖生效、不跨调用泄漏 | 通过 | tests/test_core.py::test_overrides_apply_to_every_record、::test_overrides_do_not_leak_between_calls
+通用 | 共享空间不计出租率 | counted_in_occupancy=False、工位数 0、单价 0 | 通过 | tests/test_spaces_pricing.py::test_shared_space_is_excluded_from_occupancy
+通用 | 价格规则组合空间 | 4 档 × 3 类型 × 4 租期 × 4 付款方式 = 192 条 | 通过：192 条 rule_key 互不相同 | tests/test_spaces_pricing.py::test_pricing_matrix_shape_is_192
+通用 | 金额以分存整数 | 全部为 int 且 >= 0，总价 = 月价 × 租期 | 通过 | tests/test_spaces_pricing.py::test_pricing_amounts_are_non_negative_integers
+通用 | 虚构号段 | 全部号码落在 170-0000 块内 | 通过 | tests/test_spaces_pricing.py::test_all_phones_come_from_the_fictional_block
